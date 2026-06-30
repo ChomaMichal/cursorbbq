@@ -15,3 +15,6 @@ export const updateCycleSchema = createCycleSchema.partial();
 export const cycleIdParamSchema = z.object({
   id: z.string().cuid(),
 });
+
+export type CreateCycleInput = z.infer<typeof createCycleSchema>;
+export type UpdateCycleInput = z.infer<typeof updateCycleSchema>;
