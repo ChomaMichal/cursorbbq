@@ -15,7 +15,7 @@ export function validateBody(schema: ZodSchema) {
 export function validateParams(schema: ZodSchema) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     try {
-      req.params = schema.parse(req.params) as Request["params"];
+      schema.parse(req.params);
       next();
     } catch (error) {
       next(error);
@@ -26,7 +26,7 @@ export function validateParams(schema: ZodSchema) {
 export function validateQuery(schema: ZodSchema) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     try {
-      req.query = schema.parse(req.query) as Request["query"];
+      schema.parse(req.query);
       next();
     } catch (error) {
       next(error);

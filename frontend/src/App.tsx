@@ -1,13 +1,25 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
+import { PermissionRoute } from "./components/PermissionRoute";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { TutorialProvider } from "./context/TutorialContext";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
+import { ObjectiveDetailPage } from "./pages/ObjectiveDetailPage";
+import { ObjectivesPage } from "./pages/ObjectivesPage";
+import { UsersPage } from "./pages/UsersPage";
 
 const queryClient = new QueryClient();
+
+function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <ProtectedRoute>
+      <Layout>{children}</Layout>
+    </ProtectedRoute>
+  );
+}
 
 export default function App() {
   return (
@@ -20,11 +32,35 @@ export default function App() {
               <Route
                 path="/"
                 element={
-                  <ProtectedRoute>
-                    <Layout>
-                      <DashboardPage />
-                    </Layout>
-                  </ProtectedRoute>
+                  <AppLayout>
+                    <DashboardPage />
+                  </AppLayout>
+                }
+              />
+              <Route
+                path="/okrs"
+                element={
+                  <AppLayout>
+                    <ObjectivesPage />
+                  </AppLayout>
+                }
+              />
+              <Route
+                path="/okrs/:id"
+                element={
+                  <AppLayout>
+                    <ObjectiveDetailPage />
+                  </AppLayout>
+                }
+              />
+              <Route
+                path="/admin/users"
+                element={
+                  <AppLayout>
+                    <PermissionRoute permission="user:manage">
+                      <UsersPage />
+                    </PermissionRoute>
+                  </AppLayout>
                 }
               />
               <Route path="*" element={<Navigate to="/" replace />} />

@@ -214,9 +214,39 @@ npm run dev:frontend
 npm run dev:backend      # API with hot reload
 npm run dev:frontend     # Vite dev server
 npm run db:studio        # Prisma Studio (DB browser)
+npm run build            # build backend + frontend
 npm run build:backend    # compile TypeScript
 npm run build:frontend   # production frontend build
 ```
+
+### Testing & regression
+
+Automated tests use **Vitest**. Backend tests are API integration tests (Supertest + Postgres); frontend tests use Testing Library.
+
+**One-time test DB setup** (Postgres must be running):
+
+```bash
+docker compose up -d
+npm run db:setup:test    # creates okr_dashboard_test database
+cp backend/.env.test.example backend/.env.test   # optional
+```
+
+**Run tests:**
+
+```bash
+npm test                 # backend + frontend
+npm run test:backend     # API integration + unit tests
+npm run test:frontend    # component unit tests
+npm run ci               # build everything, then run all tests
+```
+
+**CI:** GitHub Actions workflow (`.github/workflows/ci.yml`) runs `npm run ci` on push/PR to `main` and `backend`, with a Postgres service container.
+
+| Suite | What it covers |
+| --- | --- |
+| Backend `tests/api/` | Health, auth, RBAC, full OKR flow (objective → key result → check-in → comment) |
+| Backend `tests/unit/` | Permission resolution |
+| Frontend `src/**/*.test.tsx` | Login page, protected routes, permission gates, API error helper |
 
 ### Seeded demo accounts
 
@@ -242,4 +272,4 @@ npm run build:frontend   # production frontend build
 
 ## Status
 
-**Phase 1 complete** — monorepo scaffolded with Docker Postgres, Prisma schema + seed, Express health endpoint, and React frontend shell. Next: auth + RBAC (phase 2).
+Backend API, frontend auth/OKR UI, onboarding tutorial, and automated regression tests (Vitest + GitHub Actions CI) are in place.
