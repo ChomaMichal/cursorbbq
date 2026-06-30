@@ -1,8 +1,11 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useTutorial } from "../context/TutorialContext";
+import { TutorialModal } from "./TutorialModal";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { user, clearSession } = useAuth();
+  const { openTutorial } = useTutorial();
   const navigate = useNavigate();
 
   function handleLogout() {
@@ -21,6 +24,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
             )}
             <button
               type="button"
+              onClick={openTutorial}
+              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              title="Replay the introduction tutorial"
+            >
+              Tutorial
+            </button>
+            <button
+              type="button"
               onClick={handleLogout}
               className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
@@ -30,6 +41,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main>{children}</main>
+      <TutorialModal />
     </div>
   );
 }
