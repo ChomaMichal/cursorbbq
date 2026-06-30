@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum CycleStatus {
+  PLANNING
+  ACTIVE
+  CLOSED
+}
+
+enum ObjectiveLevel {
+  COMPANY
+  TEAM
+  INDIVIDUAL
+}
+
+enum ObjectiveStatus {
+  ON_TRACK
+  AT_RISK
+  OFF_TRACK
+}
+
+model User {
+  id             String            @id @default(cuid())
+  name           String
+  email          String            @unique
+  passwordHash   String
+  role           Role
+  teamId         String?
+  team           Team?             @relation("TeamMembers", fields: [teamId], references: [id])
+  managedTeam    Team?             @relation("TeamManager")
+  objectives     Objective[]
+  checkIns       CheckIn[]
+  comments       Comment[]
+  grantsReceived PermissionGrant[] @relation("Grantee")
+  grantsGiven    PermissionGrant[] @relation("GrantedBy")
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+}
+
+model Team {
+  id         String      @id @default(cuid())
+  name       String
+  managerId  String?     @unique
+  manager    User?       @relation("TeamManager", fields: [managerId], references: [id])
+  members    User[]      @relation("TeamMembers")
+  objectives Objective[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Cycle {
+  id         String      @id @default(cuid())
+  name       String
+  quarter    Int
+  year       Int
+  startDate  DateTime
+  endDate    DateTime
+  status     CycleStatus @default(PLANNING)
+  objectives Objective[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@unique([quarter, year])
+}
+
+model Objective {
+  id          String          @id @default(cuid())
+  title       String
+  description String?
+  level       ObjectiveLevel
+  ownerUserId String
+  owner       User            @relation(fields: [ownerUserId], references: [id])
+  teamId      String?
+  team        Team?           @relation(fields: [teamId], references: [id])
+  cycleId     String
+  cycle       Cycle           @relation(fields: [cycleId], references: [id])
+  status      ObjectiveStatus @default(ON_TRACK)
+  keyResults  KeyResult[]
+  comments    Comment[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model KeyResult {
+  id           String    @id @default(cuid())
+  objectiveId  String
+  objective    Objective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+  title        String
+  startValue   Float     @default(0)
+  targetValue  Float
+  currentValue Float     @default(0)
+  progress     Float     @default(0)
+  checkIns     CheckIn[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model CheckIn {
+  id          String    @id @default(cuid())
+  keyResultId String
+  keyResult   KeyResult @relation(fields: [keyResultId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  value       Float
+  progress    Float
+  note        String?
+  createdAt   DateTime  @default(now())
+}
+
+model Comment {
+  id          String    @id @default(cuid())
+  objectiveId String
+  objective   Objective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  body        String
+  createdAt   DateTime  @default(now())
+}
+
+model PermissionGrant {
+  id              String   @id @default(cuid())
+  granteeUserId   String
+  grantee         User     @relation("Grantee", fields: [granteeUserId], references: [id], onDelete: Cascade)
+  permission      String
+  grantedByUserId String
+  grantedBy       User     @relation("GrantedBy", fields: [grantedByUserId], references: [id])
+  createdAt       DateTime @default(now())
+
+  @@unique([granteeUserId, permission])
+}

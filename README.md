@@ -142,26 +142,80 @@ cursorproject/
 
 ---
 
-## Getting Started (planned)
-
-> The application code is not implemented yet; this section describes the intended local-dev workflow once scaffolding lands.
+## Getting Started
 
 Prerequisites: Node.js 20+, Docker, npm.
 
+### One-time setup
+
 ```bash
-# 1. Start PostgreSQL (and Adminer at http://localhost:8080)
+# Start PostgreSQL (Adminer UI at http://localhost:8080)
 docker compose up -d
 
-# 2. Install dependencies (monorepo workspaces)
+# Install all workspace dependencies
 npm install
 
-# 3. Apply the database schema and seed demo data
-npm run db:migrate --workspace backend
-npm run db:seed --workspace backend
+# Copy env files (if not already present)
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 
-# 4. Run backend and frontend
-npm run dev --workspace backend     # http://localhost:4000
-npm run dev --workspace frontend    # http://localhost:5173
+# Apply schema and seed demo data
+npm run db:setup
+```
+
+### Parallel development
+
+Frontend and backend are **independent npm workspaces**. Two developers can work in parallel with minimal coupling:
+
+| Developer | Works in | Needs running | Start command |
+| --- | --- | --- | --- |
+| Backend | `backend/` | Docker Postgres | `npm run dev:backend` → http://localhost:4000 |
+| Frontend | `frontend/` | Backend API (for live data) | `npm run dev:frontend` → http://localhost:5173 |
+
+**Contract between teams:** REST API under `/api/*`. The frontend dev server proxies `/api` to `localhost:4000` (see `frontend/vite.config.ts`), so frontend code can call `/api/...` without CORS issues during local dev.
+
+### Module ownership (parallel work)
+
+Each backend feature lives in its own folder under `backend/src/modules/`. Routers are already wired in `app.ts` — implement services/controllers without touching unrelated modules:
+
+| Module | Path | Roadmap phase | Owner focus |
+| --- | --- | --- | --- |
+| Auth | `modules/auth/` | 2 | login, register, JWT, `/me` |
+| Permissions | `modules/permissions/` | 2 | dynamic grants, RBAC resolution |
+| Users | `modules/users/` | 2 | user CRUD (admin) |
+| Teams | `modules/teams/` | 2 | team CRUD |
+| Cycles | `modules/cycles/` | 3 | quarterly cycle management |
+| Objectives | `modules/objectives/` | 3 | objective CRUD + status |
+| Key results | `modules/keyResults/` | 3 | KR CRUD + progress |
+| Check-ins | `modules/checkins/` | 4 | progress history |
+| Comments | `modules/comments/` | 4 | objective comments |
+
+Frontend pages map to the same phases: `pages/LoginPage`, role dashboards, OKR views, admin permission UI.
+
+Backend-only workflow:
+
+```bash
+docker compose up -d
+npm run dev:backend
+curl http://localhost:4000/api/health
+```
+
+Frontend-only workflow (assumes backend + DB already running elsewhere):
+
+```bash
+npm run dev:frontend
+# optional: point at a remote API
+# VITE_API_URL=http://other-host:4000/api npm run dev:frontend
+```
+
+### Useful commands
+
+```bash
+npm run dev:backend      # API with hot reload
+npm run dev:frontend     # Vite dev server
+npm run db:studio        # Prisma Studio (DB browser)
+npm run build:backend    # compile TypeScript
+npm run build:frontend   # production frontend build
 ```
 
 ### Seeded demo accounts
@@ -188,4 +242,4 @@ npm run dev --workspace frontend    # http://localhost:5173
 
 ## Status
 
-Proof of concept — documentation and architecture defined. Implementation follows the roadmap above.
+**Phase 1 complete** — monorepo scaffolded with Docker Postgres, Prisma schema + seed, Express health endpoint, and React frontend shell. Next: auth + RBAC (phase 2).
